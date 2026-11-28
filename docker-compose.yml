@@ -1,0 +1,60 @@
+services:
+  db:
+    image: mysql:8.0
+    container_name: tienda_db
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: ${DB_NAME}
+      MYSQL_USER: ${DB_USER}
+      MYSQL_PASSWORD: ${DB_PASSWORD}
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD}
+    volumes:
+      - db_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h localhost -uroot -p$$MYSQL_ROOT_PASSWORD"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    networks:
+      - tienda_net
+
+  backend:
+    build: ./backend
+    container_name: tienda_backend
+    restart: unless-stopped
+    environment:
+      SECRET_KEY: ${SECRET_KEY}
+      DEBUG: ${DEBUG}
+      ALLOWED_HOSTS: ${ALLOWED_HOSTS}
+      DB_NAME: ${DB_NAME}
+      DB_USER: ${DB_USER}
+      DB_PASSWORD: ${DB_PASSWORD}
+      DB_HOST: db
+      DB_PORT: 3306
+    ports:
+      - "8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - tienda_net
+
+  frontend:
+    build: ./frontend
+    container_name: tienda_frontend
+    restart: unless-stopped
+    environment:
+      VITE_BASE_API_URL: ${VITE_BASE_API_URL}
+      VITE_LOCAL_STORAGE_ITEM_NAME: ${VITE_LOCAL_STORAGE_ITEM_NAME}
+    ports:
+      - "5173:5173"
+    depends_on:
+      - backend
+    networks:
+      - tienda_net
+
+volumes:
+  db_data:
+
+networks:
+  tienda_net:

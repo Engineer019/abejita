@@ -1,41 +1,37 @@
-# Tienda Online - Django + React
+# Tienda Online - Django + React + MySQL con Docker
 
-Backend en Django REST Framework con JWT (raíz del repositorio) y frontend en React + Vite (carpeta `frontend/`).
+Proyecto full stack empaquetado en tres contenedores:
+- `db`: MySQL 8.0 (con volumen para que los datos persistan)
+- `backend`: Django REST Framework con JWT (puerto 8000)
+- `frontend`: React + Vite (puerto 5173)
 
 ## Requisitos
-- Python 3.10 o superior
-- Node.js 20 o superior
-- MySQL 8.0 o superior
+Solo Docker Desktop (no hace falta instalar Python, Node ni MySQL).
 
-## Backend
-1. Crear la base de datos en MySQL: `CREATE DATABASE django_api;`
-2. Crear y activar el entorno virtual:
+## Cómo ejecutarlo
+1. Copiar el archivo de variables de entorno y poner contraseñas propias:
    ```
-   python -m venv venv
-   .\venv\Scripts\activate
+   copy .env.example .env
    ```
-3. Instalar dependencias: `pip install -r requirements.txt`
-4. Revisar usuario y contraseña de MySQL en `tienda_online/settings.py` (variable `DATABASES`).
-5. Migrar y crear superusuario:
+2. Construir y levantar todo:
    ```
-   python manage.py migrate
-   python manage.py createsuperuser
+   docker compose up --build
    ```
-6. Iniciar el servidor: `python manage.py runserver`
+3. Crear un superusuario (en otra terminal):
+   ```
+   docker compose exec backend python manage.py createsuperuser
+   ```
+4. Abrir:
+   - Frontend: http://localhost:5173
+   - Backend / Swagger: http://localhost:8000
 
-Swagger: http://127.0.0.1:8000/swagger/
+## Comandos útiles
+- Ver contenedores: `docker ps`
+- Apagar (los datos se conservan): `docker compose down`
+- Volver a encender: `docker compose up`
+- Apagar Y BORRAR los datos: `docker compose down -v`
 
-## Frontend
-```
-cd frontend
-npm install
-copy .env.example .env
-npm run dev
-```
-Abrir http://localhost:5173
-
-## Endpoints principales
-- `POST /api/v1/auth/register/` registro de usuarios
-- `POST /api/v1/auth/token/` login (devuelve el token JWT)
-- `GET /api/v1/auth/me/` datos del usuario autenticado (requiere token)
-- `GET /api/v1/soap/pais/<codigo>/` consumo de un servicio SOAP con zeep
+## Estructura
+- `backend/`: API de Django (Dockerfile propio)
+- `frontend/`: aplicación React (Dockerfile propio)
+- `docker-compose.yml`: orquesta los tres servicios 
